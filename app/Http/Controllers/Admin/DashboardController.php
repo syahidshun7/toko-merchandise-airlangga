@@ -12,7 +12,7 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         $products = Product::query()->withSum('variants', 'stock');
-        $stock = Product::query()->select('products.id')
+        $stock = Product::query()->where('product_type', 'goods')->select('products.id')
             ->selectRaw('COALESCE((SELECT SUM(stock) FROM product_variants WHERE product_id = products.id), 0) AS total_stock');
         $inventory = Product::query()->getQuery()->newQuery()->fromSub($stock, 'inventory');
         $threshold = config('store.low_stock_threshold');

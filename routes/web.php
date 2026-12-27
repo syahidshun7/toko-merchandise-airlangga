@@ -38,6 +38,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::resource('banner', BannerController::class)->names('banners')->except('show');
+        Route::get('produk-diarsipkan', [ProductController::class, 'archived'])->name('products.archived');
+        Route::delete('produk-diarsipkan/{id}', [ProductController::class, 'forceDestroy'])->whereNumber('id')->name('products.force-destroy');
+        Route::patch('produk-diarsipkan/{id}/pulihkan', [ProductController::class, 'restore'])->whereNumber('id')->name('products.restore');
         Route::resource('produk', ProductController::class)->parameters(['produk' => 'product'])->names('products');
         Route::resource('kategori', CategoryController::class)->parameters(['kategori' => 'category'])->names('categories')->except('show');
         Route::get('pengaturan-toko', [StoreSettingController::class, 'edit'])->name('settings.edit');

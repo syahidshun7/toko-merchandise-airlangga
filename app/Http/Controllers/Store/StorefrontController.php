@@ -78,6 +78,8 @@ class StorefrontController extends Controller
         return view('store.product', [
             'setting' => StoreSetting::forStorefront(),
             'product' => $product,
+            'consultationUrl' => $product->isService() && $product->service_available && app(\App\Services\WhatsAppService::class)->isConfigured(StoreSetting::forStorefront()->whatsapp_number)
+                ? 'https://wa.me/'.StoreSetting::forStorefront()->whatsapp_number.'?text='.rawurlencode('Halo, saya ingin konsultasi layanan '. $product->name."\n".route('store.product', $product->slug)."\nMohon informasi biaya dan jadwal pengerjaannya.") : null,
             'related' => Product::visibleInStore()->withStoreCard()
                 ->where('category_id', $product->category_id)->whereKeyNot($product->id)
                 ->latest()->orderByDesc('id')->limit(4)->get(),

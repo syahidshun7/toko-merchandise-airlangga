@@ -10,15 +10,20 @@ class ProductRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'product_type' => ['sometimes', Rule::in(['goods', 'service'])],
+            'service_price_type' => ['required_if:product_type,service', Rule::in(['fixed', 'starting', 'contact'])],
+            'service_available' => ['required_if:product_type,service', 'boolean'],
+            'service_duration' => ['nullable', 'string', 'max:120'],
+            'service_location' => ['nullable', 'string', 'max:200'],
             'name' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'description' => ['required', 'string', 'max:10000'],
-            'base_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
+            'base_price' => [Rule::requiredIf(fn () => $this->input('product_type') !== 'service' || $this->input('service_price_type') !== 'contact'), 'nullable', 'integer', 'min:0', 'max:999999999999'],
             'is_active' => ['required', 'boolean'],
             'is_featured' => ['required', 'boolean'],
             'is_preorder' => ['sometimes', 'boolean'],
-            'preorder_estimate' => [Rule::requiredIf(fn () => $this->boolean('is_preorder')), 'nullable', 'string', 'max:120'],
-            'variants' => ['required', 'array', 'list', 'min:1', 'max:30'],
+            'preorder_estimate' => [Rule::requiredIf(fn () => $this->input('product_type') !== 'service' && $this->boolean('is_preorder')), 'nullable', 'string', 'max:120'],
+            'variants' => ['exclude_if:product_type,service', 'required', 'array', 'list', 'min:1', 'max:30'],
             'variants.*' => ['required', 'array:id,name,size,color,price,stock'],
             'variants.*.id' => ['nullable', 'integer', 'min:1', 'distinct'],
             'variants.*.name' => ['nullable', 'required_without:variants.*.size', 'string', 'max:100'],

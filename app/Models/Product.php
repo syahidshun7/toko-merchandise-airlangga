@@ -14,6 +14,7 @@ class Product extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'product_type', 'service_price_type', 'service_available', 'service_duration', 'service_location',
         'category_id',
         'name',
         'slug',
@@ -28,6 +29,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'service_available' => 'boolean',
             'base_price' => 'integer',
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
@@ -44,7 +46,7 @@ class Product extends Model
     public function scopeWithStoreCard(Builder $query): Builder
     {
         return $query->select('products.*')
-            ->selectRaw('COALESCE((SELECT MIN(COALESCE(product_variants.price, products.base_price)) FROM product_variants WHERE product_variants.product_id = products.id), products.base_price) AS starting_price')
+            ->selectRaw('CASE WHEN products.product_type = \'service\' THEN products.base_price ELSE COALESCE((SELECT MIN(COALESCE(product_variants.price, products.base_price)) FROM product_variants WHERE product_variants.product_id = products.id), products.base_price) END AS starting_price')
             ->with(['category', 'coverImage'])
             ->withSum('variants', 'stock');
     }
@@ -56,6 +58,17 @@ class Product extends Model
             'sort_order' => 'min',
             'id' => 'min',
         ]);
+    }
+
+    public function isService(): bool
+    {
+        return $this->product_type === 'service';
+    }
+
+    public function displayPrice(): string
+    {
+        if ($this->isService() && $this->service_price_type === 'contact') return 'Hubungi admin';
+        return ($this->isService() && $this->service_price_type === 'starting' ? 'Mulai dari ' : '').'Rp'.number_format($this->starting_price ?? $this->base_price, 0, ',', '.');
     }
 
     public function quantityLimit(int $stock): int

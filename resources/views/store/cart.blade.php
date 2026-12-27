@@ -25,11 +25,13 @@
         @else
             <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
                 <section aria-label="Item keranjang">
+                    <label class="mb-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" class="size-4 accent-school-blue" data-cart-select-all checked> Pilih semua</label>
                     <ul class="divide-y divide-slate-200 rounded-xl border border-slate-200">
                         @foreach ($lines as $line)
                             @php(['item' => $item, 'variant' => $variant, 'product' => $product, 'active' => $active, 'available' => $available, 'price' => $price, 'subtotal' => $subtotal] = $line)
                             <li class="p-4 sm:p-5">
-                                <div class="flex items-start gap-4">
+                                <div class="flex items-start gap-3 sm:gap-4">
+                                    <input type="checkbox" class="mt-1 size-4 shrink-0 accent-school-blue" name="selected_items[]" value="{{ $item->id }}" form="cart-checkout" data-cart-select data-quantity="{{ $item->quantity }}" data-subtotal="{{ $subtotal ?? 0 }}" data-available="{{ $available ? '1' : '0' }}" aria-label="Checkout {{ $product?->name ?? 'produk tidak tersedia' }} varian {{ $variant?->name }}" checked>
                                     @if ($product?->coverImage)
                                         <img class="size-20 shrink-0 rounded-lg bg-slate-100 object-cover" src="{{ asset('storage/'.$product->coverImage->path) }}" alt="" loading="lazy">
                                     @endif
@@ -73,9 +75,13 @@
                                             @method('PATCH')
                                             <div>
                                                 <label class="block text-sm font-semibold" for="quantity-{{ $item->id }}">Jumlah</label>
-                                                <input class="mt-1 h-11 w-24 rounded-lg border border-slate-400 px-3" id="quantity-{{ $item->id }}"
+                                                <div class="store-stepper mt-1" data-cart-stepper>
+                                                    <button type="button" data-cart-step="-1" aria-label="Kurangi jumlah {{ $product->name }} varian {{ $variant->name }}" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                                                <input class="h-11 rounded-lg border border-slate-400 px-2" id="quantity-{{ $item->id }}"
                                                     name="quantity" type="number" inputmode="numeric" min="1" max="{{ $product->quantityLimit($variant->stock) }}"
                                                     value="{{ min($item->quantity, $product->quantityLimit($variant->stock)) }}" required>
+                                                    <button type="button" data-cart-step="1" aria-label="Tambah jumlah {{ $product->name }} varian {{ $variant->name }}" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+                                                </div>
                                             </div>
                                             <button class="admin-button admin-secondary" type="submit">Simpan jumlah</button>
                                         </form>
@@ -96,25 +102,24 @@
                     <dl class="mt-4 space-y-3">
                         <div class="flex justify-between gap-3">
                             <dt>Jumlah unit</dt>
-                            <dd class="tabular-nums">{{ number_format($count, 0, ',', '.') }}</dd>
+                            <dd class="tabular-nums" data-checkout-count>{{ number_format($count, 0, ',', '.') }}</dd>
                         </div>
                         <div class="flex justify-between gap-3 border-t border-blue-200 pt-3 font-bold">
-                            <dt>Total{{ $hasUnavailable ? ' item tersedia' : '' }}</dt>
-                            <dd class="text-right tabular-nums">{{ \App\Support\Rupiah::format($total) }}</dd>
+                            <dt>Total item dipilih</dt>
+                            <dd class="text-right tabular-nums" data-checkout-total aria-live="polite">{{ \App\Support\Rupiah::format($total) }}</dd>
                         </div>
                     </dl>
-                    <form method="POST" action="{{ route('store.cart.whatsapp') }}" class="mt-5">
+                    <form method="POST" action="{{ route('store.cart.whatsapp') }}" class="mt-5" id="cart-checkout">
+                        <input type="hidden" name="selection_enabled" value="1">
                         @csrf
-                        <button class="store-button store-button-blue w-full" type="submit"
+                        <button class="store-button store-button-blue w-full" type="submit" data-cart-checkout data-configured="{{ $hasWhatsApp ? '1' : '0' }}"
                             @disabled(!$hasWhatsApp || $hasUnavailable)
                             @if (!$hasWhatsApp || $hasUnavailable) aria-describedby="checkout-note" @endif>
                             Pesan melalui WhatsApp
                         </button>
-                        @if (!$hasWhatsApp || $hasUnavailable)
-                            <p id="checkout-note" class="mt-2 text-sm text-slate-700">
+                            <p data-checkout-note @if ($hasWhatsApp && !$hasUnavailable) hidden @endif id="checkout-note" class="mt-2 text-sm text-slate-700">
                                 {{ !$hasWhatsApp ? 'Nomor WhatsApp toko belum dikonfigurasi.' : 'Sesuaikan atau hapus item yang tidak tersedia untuk melanjutkan.' }}
                             </p>
-                        @endif
                     </form>
                     <a class="admin-button admin-secondary mt-2 w-full" href="{{ route('store.catalog') }}">Lanjut belanja</a>
                     <form method="POST" action="{{ route('store.cart.clear') }}" class="mt-2" data-confirm="Kosongkan seluruh isi keranjang?">

@@ -40,7 +40,7 @@ class CartService
         $lines = $items->map(function (CartItem $item) use (&$total) {
             $variant = $item->variant;
             $product = $variant?->product;
-            $active = $product && ! $product->trashed() && $product->is_active && $product->category->is_active;
+            $active = $product && ! $product->trashed() && $product->is_active && ! $product->isService() && $product->category->is_active;
             $available = $active && $item->quantity > 0 && $product->quantityLimit($variant->stock) >= $item->quantity;
             $price = $active ? $variant->effectivePrice() : null;
             $subtotal = $available ? BigInteger::of($price)->multipliedBy($item->quantity) : null;
@@ -160,7 +160,7 @@ class CartService
         $product = $productId ? Product::visibleInStore()->lockForUpdate()->find($productId) : null;
         $variant = $product?->variants()->lockForUpdate()->find($id);
 
-        if ($variant === null) {
+        if ($variant === null || $product->isService()) {
             throw ValidationException::withMessages(['variant_id' => 'Varian produk ini sudah tidak tersedia.']);
         }
 

@@ -14,15 +14,17 @@
         </div>
         <div class="store-card-body">
             <h3>{{ $product->name }}</h3>
-            @if (in_array($product->coverImage?->path, ['products/demo-kaus-ai.webp', 'products/demo-tas-ai.webp'], true))
+            @if (str_starts_with($product->coverImage?->path ?? '', 'products/sample-') || in_array($product->coverImage?->path, ['products/demo-kaus-ai.webp', 'products/demo-tas-ai.webp'], true))
                 <p class="text-xs text-slate-600">Foto ilustrasi</p>
             @endif
             <p class="text-xs text-slate-600">{{ $product->category->name }}</p>
-            <p class="store-price">Rp{{ number_format($product->starting_price, 0, ',', '.') }}</p>
-            @unless ($product->is_preorder)
+            <p class="store-price">{{ $product->displayPrice() }}</p>
+            @if ($product->isService())
+                <p class="text-sm text-slate-600">Jasa · {{ $product->service_available ? 'Menerima pesanan' : 'Sementara penuh' }}</p>
+            @elseif (!$product->is_preorder)
                 <p class="text-sm {{ $product->variants_sum_stock > 0 ? 'text-emerald-800' : 'text-slate-600' }}">{{ $product->variants_sum_stock > 0 ? 'Stok '.number_format($product->variants_sum_stock, 0, ',', '.').' unit' : 'Stok habis' }}</p>
-            @endunless
-            <span class="store-card-action">Lihat detail <span aria-hidden="true"><x-store.cart-icon class="size-4" /></span></span>
+            @endif
+            <span class="store-card-action">Lihat detail <span aria-hidden="true">@if ($product->isService())<x-store.icon name="chat" />@else<x-store.cart-icon class="size-4" />@endif</span></span>
         </div>
     </a>
 </article>

@@ -5,42 +5,58 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title') · {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ asset('images/merchandise.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-100 font-sans text-slate-950 antialiased selection:bg-amber-200">
-    <header class="border-b border-white/15 bg-school-blue text-white">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
-            <div class="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" class="h-8 w-1 shrink-0 rounded-full bg-school-gold"></span>
-                <div class="min-w-0">
-                    <p class="font-semibold leading-snug">{{ config('app.name') }}</p>
-                    <p class="mt-0.5 text-sm text-blue-100">SMK TI Airlangga Samarinda</p>
-                </div>
-            </div>
-            @auth
-                <form method="POST" action="{{ route('admin.logout') }}">
-                    @csrf
-                    <button type="submit" class="admin-button border border-white/40 text-white hover:bg-white/10 focus-visible:outline-school-gold">Keluar</button>
-                </form>
-            @endauth
-        </div>
-    </header>
-
-    @auth
-        <nav aria-label="Navigasi admin" class="border-b border-slate-200 bg-white">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 px-5 sm:px-8">
-                @foreach (['dashboard' => ['Dashboard', 'dashboard'], 'products' => ['Produk', 'products.index'], 'categories' => ['Kategori', 'categories.index'], 'banners' => ['Banner', 'banners.index'], 'settings' => ['Pengaturan toko', 'settings.edit'], 'profile' => ['Profil', 'profile.edit']] as $prefix => [$label, $route])
+    @unless (request()->routeIs('admin.login'))
+        <aside class="admin-sidebar">
+            <a class="admin-sidebar-brand" href="{{ route('admin.dashboard') }}">
+                <span class="admin-brand-icon"><x-store.cart-icon /></span>
+                <span>Airlangga<small>Merchandise Admin</small></span>
+            </a>
+            <nav aria-label="Navigasi admin" class="admin-sidebar-nav">
+                @foreach ([
+                    'dashboard' => ['Dashboard', 'dashboard', 'home'],
+                    'products' => ['Produk', 'products.index', 'shirt'],
+                    'archive' => ['Produk diarsipkan', 'products.archived', 'package'],
+                    'categories' => ['Kategori', 'categories.index', 'grid'],
+                    'banners' => ['Banner', 'banners.index', 'calendar'],
+                    'settings' => ['Pengaturan toko', 'settings.edit', 'bag'],
+                    'profile' => ['Profil', 'profile.edit', 'book'],
+                ] as $prefix => [$label, $route, $icon])
                     <a href="{{ route('admin.'.$route) }}"
-                        @if (request()->routeIs('admin.'.$prefix, 'admin.'.$prefix.'.*')) aria-current="page" @endif
-                        class="flex min-h-11 items-center border-b-2 border-transparent py-2 text-sm font-semibold text-slate-600 hover:text-school-blue aria-[current=page]:border-school-blue aria-[current=page]:text-school-blue">
-                        {{ $label }}
+                        @if (($prefix === 'archive' ? request()->routeIs('admin.products.archived', 'admin.products.restore') : ($prefix === 'products' ? request()->routeIs('admin.products.*') && !request()->routeIs('admin.products.archived', 'admin.products.restore') : request()->routeIs('admin.'.$prefix, 'admin.'.$prefix.'.*')))) aria-current="page" @endif>
+                        <x-store.icon :name="$icon" />{{ $label }}
                     </a>
                 @endforeach
+            </nav>
+            <div class="admin-sidebar-bottom">
+                <a href="{{ route('store.home') }}" class="admin-store-link"><x-store.icon name="right" /> Buka etalase</a>
+                <p>SMK TI Airlangga Samarinda</p>
             </div>
-        </nav>
-    @endauth
+        </aside>
+        <div class="admin-workspace">
+            <header class="admin-topbar">
+                <span class="font-semibold text-school-blue">@yield('title')</span>
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('admin.profile.edit') }}" class="admin-identity">
+                        <span class="admin-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        <span class="hidden text-sm font-semibold sm:block">{{ auth()->user()->name }}</span>
+                    </a>
+                    <form method="POST" action="{{ route('admin.logout') }}" data-confirm="Yakin ingin keluar dari akun admin?">
+                        @csrf
+                        <button type="submit" class="admin-button admin-secondary">Keluar</button>
+                    </form>
+                </div>
+            </header>
+    @endunless
 
     @yield('content')
+
+    @unless (request()->routeIs('admin.login'))
+        </div>
+    @endunless
+    <x-confirm-dialog />
 </body>
 </html>
-

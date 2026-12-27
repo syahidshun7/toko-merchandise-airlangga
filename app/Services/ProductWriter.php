@@ -39,15 +39,20 @@ class ProductWriter
                     $product->slug = (Str::limit(Str::slug($data['name']), 200, '') ?: 'produk').'-'.Str::lower((string) Str::ulid());
                 }
 
-                $product->fill(Arr::only($data, ['category_id', 'name', 'description', 'base_price', 'is_active', 'is_featured']));
-                if (array_key_exists('is_preorder', $data)) {
+                $product->fill(Arr::only($data, ['category_id', 'name', 'description', 'base_price', 'is_active', 'is_featured', 'product_type', 'service_price_type', 'service_available', 'service_duration', 'service_location']));
+                if (! $product->isService() && array_key_exists('is_preorder', $data)) {
                     $product->is_preorder = (bool) $data['is_preorder'];
                     $product->preorder_estimate = $product->is_preorder ? $data['preorder_estimate'] : null;
                 }
 
+                if ($product->isService()) {
+                    $product->is_preorder = false;
+                    $product->preorder_estimate = null;
+                    $product->base_price = $product->service_price_type === 'contact' ? 0 : ($data['base_price'] ?? 0);
+                }
                 $product->save();
 
-                $this->syncVariants($product, $data['variants']);
+                if (! $product->isService()) $this->syncVariants($product, $data['variants']);
 
                 return [$product, $this->syncImages($product, $data, $uploaded)];
             });

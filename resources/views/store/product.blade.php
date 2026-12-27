@@ -26,11 +26,25 @@
                     @endif
                     @if ($product->images->isNotEmpty())
                         <img data-gallery-image src="{{ asset('storage/'.$product->images->first()->path) }}" alt="Foto {{ $product->name }} 1">
+                        <button class="product-zoom-open" type="button" data-zoom-open aria-label="Perbesar foto produk" hidden>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M10 7v6m-3-3h6"/></svg>
+                        </button>
+                        <dialog class="product-zoom-dialog" data-zoom-dialog aria-label="Pembesar foto produk">
+                            <div class="product-zoom-toolbar">
+                                <button type="button" data-zoom-out aria-label="Perkecil foto">−</button>
+                                <output data-zoom-level aria-live="polite">100%</output>
+                                <button type="button" data-zoom-in aria-label="Perbesar foto">+</button>
+                                <button type="button" data-zoom-close aria-label="Tutup pembesar foto">Tutup ×</button>
+                            </div>
+                            <div class="product-zoom-viewport" data-zoom-viewport>
+                                <img data-zoom-image alt="">
+                            </div>
+                        </dialog>
                     @else
                         <span>Foto belum tersedia</span>
                     @endif
                 </div>
-                @if ($product->images->contains(fn ($photo) => in_array($photo->path, ['products/demo-kaus-ai.webp', 'products/demo-tas-ai.webp'], true)))
+                @if ($product->images->contains(fn ($photo) => str_starts_with($photo->path, 'products/sample-') || in_array($photo->path, ['products/demo-kaus-ai.webp', 'products/demo-tas-ai.webp'], true)))
                     <p class="text-xs text-slate-600 lg:col-start-2">Galeri memuat foto ilustrasi.</p>
                 @endif
                 @if ($product->images->count() > 1)
@@ -56,11 +70,16 @@
                     <span class="detail-status-badge">Unggulan</span>
                 @endif
                 <h1>{{ $product->name }}</h1>
-                <p class="store-detail-price" data-product-price aria-live="polite">Rp{{ number_format($product->starting_price, 0, ',', '.') }}</p>
+                <p class="store-detail-price" data-product-price aria-live="polite">{{ $product->displayPrice() }}</p>
                 @php($variant = $product->variants->count() === 1 ? $product->variants->first() : null)
                 @php($hasDimensions = $product->variants->count() > 1 && $product->variants->every(fn ($option) => filled($option->size) && filled($option->color)))
                 @php($canOrder = $product->variants->isNotEmpty() && ($product->is_preorder || $product->variants_sum_stock > 0))
                 <div class="market-product-facts">
+                    @if ($product->isService())
+                        <p class="detail-fact"><x-store.icon name="package" /><span><strong>Ketersediaan:</strong> {{ $product->service_available ? 'Menerima pesanan' : 'Sementara penuh' }}</span></p>
+                        @if ($product->service_duration)<p class="detail-fact"><strong>Estimasi pengerjaan:</strong> {{ $product->service_duration }}</p>@endif
+                        @if ($product->service_location)<p class="detail-fact"><strong>Lokasi layanan:</strong> {{ $product->service_location }}</p>@endif
+                    @else
                     <p class="detail-fact">
                         <x-store.icon name="package" />
                         <span>
@@ -76,12 +95,23 @@
                             </span>
                         </span>
                     </p>
+                    @endif
                     <p class="detail-fact">
                         <x-store.icon name="shirt" />
                         <span><strong>Kategori:</strong> <a href="{{ route('store.category', $product->category->slug) }}">{{ $product->category->name }}</a></span>
                     </p>
                 </div>
             </div>
+                @if ($product->isService())
+                    <div class="store-options space-y-3">
+                        @if ($consultationUrl)
+                            <a class="store-button market-cart-link" href="{{ $consultationUrl }}"><x-store.icon name="chat" /> Konsultasi via WhatsApp</a>
+                        @else
+                            <p class="rounded-lg bg-slate-100 p-4 text-sm">{{ $product->service_available ? 'Kontak WhatsApp toko belum tersedia.' : 'Layanan sementara penuh. Silakan cek kembali nanti.' }}</p>
+                        @endif
+                        <p class="text-sm text-slate-600">Konsultasikan kebutuhan, biaya, dan jadwal pengerjaan dengan admin.</p>
+                    </div>
+                @else
                 <form @if ($product->is_preorder) data-preorder @endif method="POST" action="{{ route('store.cart.store') }}" class="store-options">
                     @csrf
                     @if ($errors->any())
@@ -150,6 +180,7 @@
                         </a>
                     </div>
                 </form>
+                @endif
         </article>
 
         <section class="store-description" aria-labelledby="description-heading">

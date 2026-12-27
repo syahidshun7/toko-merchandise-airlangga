@@ -91,6 +91,7 @@
         <a href="{{ route('store.preorder') }}" @if (request()->routeIs('store.preorder')) aria-current="page" @endif><x-store.icon name="calendar" />PO</a>
         <a href="{{ route('store.cart.index') }}" @if (request()->routeIs('store.cart.*')) aria-current="page" @endif><x-store.cart-icon />Keranjang</a>
     </nav>
+    <x-confirm-dialog />
 </body>
 </html>
 

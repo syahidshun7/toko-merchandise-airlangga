@@ -34,6 +34,7 @@ if (product) {
         }
     }
 
+    if (product.querySelector('[data-product-quantity]')) {
     const variants = product.querySelector('[data-product-variant]');
     const price = product.querySelector('[data-product-price]');
     const stock = product.querySelector('[data-product-stock]');
@@ -140,6 +141,8 @@ if (product) {
     }
 }
 
+}
+
 for (const carousel of document.querySelectorAll('[data-banner-carousel]')) {
     const slides = [...carousel.querySelectorAll('[data-banner-slide]')];
     const controls = carousel.querySelector('[data-banner-controls]');
@@ -188,3 +191,161 @@ for (const carousel of document.querySelectorAll('[data-banner-carousel]')) {
 
 const sort = document.querySelector('[data-store-sort]');
 sort?.addEventListener('change', () => sort.form.requestSubmit());
+
+const zoomDialog = document.querySelector('[data-zoom-dialog]');
+const galleryImage = document.querySelector('[data-gallery-image]');
+const zoomOpen = document.querySelector('[data-zoom-open]');
+
+if (zoomDialog && galleryImage && zoomOpen) {
+    const zoomImage = zoomDialog.querySelector('[data-zoom-image]');
+    const viewport = zoomDialog.querySelector('[data-zoom-viewport]');
+    const zoomIn = zoomDialog.querySelector('[data-zoom-in]');
+    const zoomOut = zoomDialog.querySelector('[data-zoom-out]');
+    const level = zoomDialog.querySelector('[data-zoom-level]');
+    let zoom = 1;
+    let previousOverflow = '';
+    const pointers = new Map();
+    let gesture = null;
+
+    const beginGesture = () => {
+        const points = [...pointers.values()];
+        if (!points.length) {
+            gesture = null;
+            viewport.classList.remove('is-dragging');
+            return;
+        }
+        const center = points.length > 1
+            ? { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
+            : points[0];
+        gesture = {
+            center, zoom, left: viewport.scrollLeft, top: viewport.scrollTop,
+            distance: points.length > 1 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0,
+        };
+        viewport.classList.add('is-dragging');
+    };
+
+    const updateZoom = () => {
+        zoomImage.style.width = (zoom * 100) + '%';
+        zoomImage.style.height = (zoom * 100) + '%';
+        level.textContent = Math.round(zoom * 100) + '%';
+        zoomIn.disabled = zoom >= 3;
+        zoomOut.disabled = zoom <= 1;
+    };
+
+    const openZoom = () => {
+        zoomImage.src = galleryImage.currentSrc || galleryImage.src;
+        zoomImage.alt = galleryImage.alt;
+        zoom = 1;
+        updateZoom();
+        previousOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+        zoomDialog.showModal();
+        viewport.scrollTo(0, 0);
+    };
+
+    zoomOpen.hidden = false;
+    galleryImage.classList.add('cursor-zoom-in');
+    zoomOpen.addEventListener('click', openZoom);
+    galleryImage.addEventListener('click', openZoom);
+    zoomIn.addEventListener('click', () => {
+        zoom = Math.min(3, zoom + 0.5);
+        updateZoom();
+    });
+    zoomOut.addEventListener('click', () => {
+        zoom = Math.max(1, zoom - 0.5);
+        updateZoom();
+    });
+    zoomImage.draggable = false;
+    viewport.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.preventDefault();
+        viewport.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        beginGesture();
+    });
+    viewport.addEventListener('pointermove', (event) => {
+        if (!pointers.has(event.pointerId) || !gesture) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const points = [...pointers.values()];
+        const center = points.length > 1
+            ? { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
+            : points[0];
+        if (points.length > 1 && gesture.distance > 0) {
+            zoom = Math.max(1, Math.min(3, gesture.zoom * Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) / gesture.distance));
+            updateZoom();
+        }
+        const bounds = viewport.getBoundingClientRect();
+        const ratio = zoom / gesture.zoom;
+        viewport.scrollLeft = (gesture.left + gesture.center.x - bounds.left) * ratio - (center.x - bounds.left);
+        viewport.scrollTop = (gesture.top + gesture.center.y - bounds.top) * ratio - (center.y - bounds.top);
+    });
+    const endPointer = (event) => {
+        if (!pointers.delete(event.pointerId)) return;
+        beginGesture();
+    };
+    viewport.addEventListener('pointerup', endPointer);
+    viewport.addEventListener('pointercancel', endPointer);
+    viewport.addEventListener('lostpointercapture', endPointer);
+    zoomDialog.querySelector('[data-zoom-close]').addEventListener('click', () => zoomDialog.close());
+    zoomDialog.addEventListener('close', () => {
+        pointers.clear();
+        beginGesture();
+        document.documentElement.style.overflow = previousOverflow;
+        zoomOpen.focus();
+    });
+}
+
+for (const stepper of document.querySelectorAll('[data-cart-stepper]')) {
+    const input = stepper.querySelector('input');
+    const buttons = [...stepper.querySelectorAll('[data-cart-step]')];
+    const refresh = () => {
+        const current = Number(input.value);
+        buttons.forEach((button) => {
+            button.disabled = !input.value || !Number.isFinite(current)
+                || (Number(button.dataset.cartStep) < 0 ? current <= Number(input.min) : current >= Number(input.max));
+        });
+    };
+    buttons.forEach((button) => {
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            input.value = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) + Number(button.dataset.cartStep)));
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+    input.addEventListener('input', refresh);
+    refresh();
+}
+
+const checkoutChoices = [...document.querySelectorAll('[data-cart-select]')];
+if (checkoutChoices.length) {
+    const all = document.querySelector('[data-cart-select-all]');
+    const checkout = document.querySelector('[data-cart-checkout]');
+    const note = document.querySelector('[data-checkout-note]');
+    let unchecked = [];
+    try { const saved = JSON.parse(sessionStorage.getItem('cart-unchecked') || '[]'); if (Array.isArray(saved)) unchecked = saved; } catch {}
+    checkoutChoices.forEach((choice) => { choice.checked = !unchecked.includes(choice.value); });
+    const refreshSelection = () => {
+        const selected = checkoutChoices.filter((choice) => choice.checked);
+        const unavailable = selected.some((choice) => choice.dataset.available !== '1');
+        const configured = checkout.dataset.configured === '1';
+        const total = selected.reduce((sum, choice) => sum + BigInt(choice.dataset.subtotal), 0n);
+        const count = selected.reduce((sum, choice) => sum + BigInt(choice.dataset.quantity), 0n);
+        document.querySelector('[data-checkout-total]').textContent = 'Rp' + new Intl.NumberFormat('id-ID').format(total);
+        document.querySelector('[data-checkout-count]').textContent = new Intl.NumberFormat('id-ID').format(count);
+        all.checked = selected.length === checkoutChoices.length;
+        all.indeterminate = selected.length > 0 && !all.checked;
+        checkout.disabled = !configured || !selected.length || unavailable;
+        note.hidden = !checkout.disabled;
+        note.textContent = !configured ? 'Nomor WhatsApp toko belum dikonfigurasi.' : !selected.length
+            ? 'Pilih minimal satu produk untuk checkout.' : 'Sesuaikan atau hapus centang item yang tidak tersedia.';
+        checkout.setAttribute('aria-describedby', 'checkout-note');
+        try { sessionStorage.setItem('cart-unchecked', JSON.stringify(checkoutChoices.filter((choice) => !choice.checked).map((choice) => choice.value))); } catch {}
+    };
+    all.addEventListener('change', () => {
+        checkoutChoices.forEach((choice) => { choice.checked = all.checked; });
+        refreshSelection();
+    });
+    checkoutChoices.forEach((choice) => choice.addEventListener('change', refreshSelection));
+    refreshSelection();
+}

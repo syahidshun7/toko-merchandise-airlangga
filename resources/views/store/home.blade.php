@@ -60,15 +60,6 @@
                 @endif
             </section>
         </div>
-
-        <section id="pre-order" class="market-po">
-            <x-store.icon name="calendar" class="po-banner-icon size-9" />
-            <div>
-                <h2>Program Pre-order (PO)</h2>
-                <p>Produk berlabel PO menampilkan estimasi kesiapan di halaman detail.</p>
-            </div>
-            <a class="store-button store-button-blue" href="{{ route('store.preorder') }}">Lihat produk PO <span aria-hidden="true">→</span></a>
-        </section>
     </div>
 @endsection
 

@@ -93,6 +93,30 @@ class WhatsAppCheckoutTest extends TestCase
             ->assertSessionHasErrors(['checkout' => 'Keranjang kosong atau sudah kedaluwarsa.']);
     }
 
+    public function test_checkout_only_includes_selected_items_and_retains_the_rest(): void
+    {
+        StoreSetting::forceCreate(['id' => 1, 'store_name' => 'Toko', 'school_name' => 'Sekolah', 'whatsapp_number' => '6281234567890']);
+        $selected = $this->variant('Produk Dipilih', 'M', 85000);
+        $other = $this->variant('Produk Tidak Dipilih', 'Default', 45000);
+        $cart = $this->cartWith($selected, 2);
+        $item = $cart->items()->sole();
+        $cart->items()->create(['product_variant_id' => $other->id, 'quantity' => 1]);
+        $other->update(['stock' => 0]);
+        $response = $this->withSession(['cart_token' => $cart->cart_token])->post(route('store.cart.whatsapp'), [
+            'selection_enabled' => '1', 'selected_items' => [$item->id],
+        ])->assertStatus(303);
+        $message = rawurldecode($response->headers->get('Location'));
+        $this->assertStringContainsString('Produk Dipilih', $message);
+        $this->assertStringNotContainsString('Produk Tidak Dipilih', $message);
+        $this->assertStringContainsString('TOTAL: Rp170.000', $message);
+        $this->assertSame(2, $cart->items()->count());
+        $this->post(route('store.cart.whatsapp'), ['selection_enabled' => '1'])->assertSessionHasErrors('checkout');
+        $foreign = $this->cartWith($selected, 1)->items()->sole();
+        $this->post(route('store.cart.whatsapp'), ['selection_enabled' => '1', 'selected_items' => [$foreign->id]])->assertSessionHasErrors('checkout');
+        $selected->update(['stock' => 0]);
+        $this->post(route('store.cart.whatsapp'), ['selection_enabled' => '1', 'selected_items' => [$item->id]])->assertSessionHasErrors('checkout');
+    }
+
     private function assertCheckoutBlocked(): void
     {
         $this->post(route('store.cart.whatsapp'))->assertRedirectToRoute('store.cart.index')

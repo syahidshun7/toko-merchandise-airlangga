@@ -13,7 +13,13 @@
             <section class="admin-panel space-y-4 p-5 sm:p-6" aria-labelledby="detail-heading">
                 <h2 id="detail-heading" class="text-lg font-semibold">Informasi produk</h2>
                 <dl class="grid gap-4 sm:grid-cols-2">
-                    <div><dt class="text-sm text-slate-600">Harga dasar</dt><dd class="font-semibold">Rp{{ number_format($product->base_price, 0, ',', '.') }}</dd></div>
+                    <div><dt class="text-sm text-slate-600">Jenis</dt><dd>{{ $product->isService() ? 'Jasa' : 'Barang' }}</dd></div>
+                    @if ($product->isService())
+                        <div><dt class="text-sm text-slate-600">Ketersediaan</dt><dd>{{ $product->service_available ? 'Menerima pesanan' : 'Sementara penuh' }}</dd></div>
+                        <div><dt class="text-sm text-slate-600">Estimasi pengerjaan</dt><dd>{{ $product->service_duration ?? '—' }}</dd></div>
+                        <div><dt class="text-sm text-slate-600">Lokasi layanan</dt><dd>{{ $product->service_location ?? '—' }}</dd></div>
+                    @endif
+                    <div><dt class="text-sm text-slate-600">Harga</dt><dd class="font-semibold">{{ $product->displayPrice() }}</dd></div>
                     <div><dt class="text-sm text-slate-600">Status</dt><dd class="font-semibold">{{ $product->is_active ? 'Aktif' : 'Nonaktif' }}{{ $product->is_featured ? ' · Unggulan' : '' }}</dd></div>
                     @if ($product->is_preorder)
                         <div><dt class="text-sm text-slate-600">Pre-order (PO)</dt><dd>{{ $product->preorder_estimate }}</dd></div>
@@ -37,6 +43,7 @@
                 @endif
             </section>
 
+            @unless ($product->isService())
             <section class="admin-panel p-5 sm:p-6" aria-labelledby="variant-heading">
                 <h2 id="variant-heading" class="text-lg font-semibold">Varian dan stok</h2>
                 <ul class="mt-3 divide-y divide-slate-200">
@@ -49,6 +56,7 @@
                     @endforeach
                 </ul>
             </section>
+            @endunless
         </div>
     </x-admin.page>
 @endsection
