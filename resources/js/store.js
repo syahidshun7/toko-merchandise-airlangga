@@ -99,11 +99,11 @@ if (product) {
                     const value = button.dataset.value;
                     const isSize = button.dataset.dimension === 'size';
                     button.disabled = !options.some((option) => !option.disabled && (isSize
-                        ? option.dataset.size === value
-                        : option.dataset.size === size && option.dataset.color === value));
+                        ? option.dataset.color === color && option.dataset.size === value
+                        : option.dataset.color === value));
                     button.setAttribute('aria-pressed', String(value === (isSize ? size : color)));
                 }
-                status.textContent = match ? '' : size ? 'Pilih warna yang tersedia.' : 'Pilih ukuran terlebih dahulu.';
+                status.textContent = match ? '' : color ? 'Pilih ukuran yang tersedia.' : 'Pilih warna terlebih dahulu.';
                 refreshVariant();
             };
 
@@ -112,13 +112,12 @@ if (product) {
             dimensions.hidden = false;
             for (const button of buttons) {
                 button.addEventListener('click', () => {
-                    if (button.dataset.dimension === 'size') {
-                        size = button.dataset.value;
-                        if (!options.some((option) => !option.disabled && option.dataset.size === size && option.dataset.color === color)) {
-                            color = '';
-                        }
+                    if (button.dataset.dimension === 'color') {
+                        const nextColor = button.dataset.value;
+                        if (color !== nextColor) size = '';
+                        color = nextColor;
                     } else {
-                        color = button.dataset.value;
+                        size = button.dataset.value;
                     }
                     updateDimensions();
                 });

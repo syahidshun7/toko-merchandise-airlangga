@@ -137,7 +137,7 @@
                             </select>
                             @if ($hasDimensions)
                                 <div class="mt-2 grid gap-3" data-variant-dimensions hidden>
-                                    @foreach (['size' => 'Ukuran', 'color' => 'Warna'] as $attribute => $label)
+                                    @foreach (['color' => 'Warna', 'size' => 'Ukuran'] as $attribute => $label)
                                         <div role="group" aria-label="{{ $label }}">
                                             <p class="mb-1.5 text-sm font-semibold">{{ $label }}</p>
                                             <div class="store-variant-buttons">

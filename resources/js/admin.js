@@ -20,10 +20,25 @@ if (variantEditor) {
     };
 
     addButton.addEventListener('click', () => {
+        const rows = [...list.querySelectorAll('[data-variant-row]')];
+        if (rows.length >= 30) return;
+        const lastRow = rows.at(-1);
         const row = template.content.firstElementChild.cloneNode(true);
+        for (const field of row.querySelectorAll('[data-variant-field]')) {
+            const key = field.dataset.variantField;
+            if (key === 'id') {
+                field.remove();
+                continue;
+            }
+            const previous = lastRow?.querySelector('[data-variant-field="' + key + '"]');
+            if (previous) field.value = previous.value;
+        }
         list.append(row);
         refreshRows();
-        row.querySelector('[data-variant-field="name"]').focus();
+        const focusField = row.querySelector(lastRow?.querySelector('[data-variant-field="size"]')?.value
+            ? '[data-variant-field="size"]' : '[data-variant-field="name"]');
+        focusField.focus();
+        focusField.select();
     });
 
     list.addEventListener('click', (event) => {

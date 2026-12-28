@@ -32,7 +32,7 @@ class ProductRequest extends FormRequest
             'variants.*.price' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'photos' => ['nullable', 'array', 'max:10'],
-            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=6000'],
+            'photos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'image_order' => ['sometimes', 'array', 'max:10'],
             'image_order.*' => ['required', 'integer', 'min:0', 'max:10000'],
             'remove_images' => ['sometimes', 'array', 'max:10'],
