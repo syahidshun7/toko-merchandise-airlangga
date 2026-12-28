@@ -1,22 +1,7 @@
 @extends('store.layout')
 
 @section('content')
-    <x-store.banner-carousel :banners="$banners">
-        <div class="market-hero-art">
-            <img src="{{ asset('images/merchandise-banner.webp') }}"
-                srcset="{{ asset('images/merchandise-banner-small.webp') }} 720w, {{ asset('images/merchandise-banner.webp') }} 1440w"
-                sizes="(max-width: 639px) 100vw, 60vw" width="1440" height="960"
-                alt="Ilustrasi koleksi kaus, tas kanvas, buku catatan, dan tali lanyard" fetchpriority="high">
-        </div>
-        <div class="store-wrap market-hero-inner">
-            <div class="market-hero-copy">
-                <span class="hero-store-badge">Official Store</span>
-                <h1 id="merchandise-title">Merchandise <span>SMK TI Airlangga</span></h1>
-                <p>Jelajahi pakaian dan aksesori dari {{ $setting->school_name }}.</p>
-                <a class="store-button market-yellow" href="#etalase">Belanja sekarang <span aria-hidden="true">→</span></a>
-            </div>
-        </div>
-    </x-store.banner-carousel>
+    <x-store.banner-carousel :banners="$banners" />
 
     <div class="store-wrap mobile-home-content">
         <nav class="market-shortcuts" aria-label="Tautan cepat">

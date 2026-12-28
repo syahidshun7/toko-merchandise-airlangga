@@ -7,10 +7,13 @@
         <form class="admin-panel max-w-3xl space-y-5 p-5 sm:p-6" method="POST" enctype="multipart/form-data" action="{{ route('admin.settings.update') }}">
             @csrf
             @method('PATCH')
-            <div class="grid gap-5 sm:grid-cols-2">
-                <x-admin.field name="store_name" label="Nama toko" :value="$setting->store_name" required maxlength="150" />
-                <x-admin.field name="school_name" label="Nama sekolah" :value="$setting->school_name" required maxlength="150" />
-            </div>
+            <fieldset class="space-y-4">
+                <legend class="font-semibold text-lg">Identitas aplikasi</legend>
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-admin.field name="store_name" label="Nama aplikasi / toko" :value="$setting->store_name" required maxlength="150" />
+                    <x-admin.field name="school_name" label="Nama sekolah" :value="$setting->school_name" required maxlength="150" />
+                </div>
+            </fieldset>
             <x-admin.field name="whatsapp_number" label="Nomor WhatsApp" type="tel" :value="$setting->whatsapp_number"
                 hint="Contoh 0812 3456 7890 atau +62 812 3456 7890." maxlength="30" />
             <x-admin.field name="address" label="Alamat sekolah" type="textarea" :value="$setting->address" rows="2" maxlength="1000" />

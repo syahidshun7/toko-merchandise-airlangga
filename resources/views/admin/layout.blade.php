@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title') · {{ config('app.name') }}</title>
+    <title>@yield('title') · {{ \App\Models\StoreSetting::forStorefront()->store_name }}</title>
     <link rel="icon" href="{{ asset('images/merchandise.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
